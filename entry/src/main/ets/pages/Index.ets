@@ -32,6 +32,7 @@ struct Index {
   @State models: string[] = [];
   @State hasKey: boolean = false;
   @State aiProgress: string = '';
+  @State visibleLimit: number = 40;
   private repository: LibraryRepository | undefined = undefined;
   private vault: SecretVault | undefined = undefined;
   private aiService: AiService | undefined = undefined;
@@ -461,7 +462,11 @@ struct Index {
         if (this.selectedFeed.length > 0) { this.pill('清除订阅筛选', false, () => { this.selectedFeed = ''; }) }
       }.width('100%')
       if (this.articles().length === 0) { this.emptyState(this.tab === 2) }
-      ForEach(this.articles(), (article: Article) => { this.articleCard(article) }, (article: Article) => article.id)
+      ForEach(this.articles().slice(0, this.visibleLimit), (article: Article) => { this.articleCard(article) }, (article: Article) => article.id)
+      if (this.articles().length > this.visibleLimit) {
+        Button('加载更多文章').fontSize(13).fontColor(this.accentColor()).backgroundColor(this.surfaceColor())
+          .width('100%').height(44).onClick(() => { this.visibleLimit += 40; })
+      }
     }.width('100%').alignItems(HorizontalAlign.Start)
   }
 
@@ -638,6 +643,7 @@ struct Index {
       .backgroundColor(this.tab === index ? (this.library.reader.darkMode ? '#354F4C' : '#A6E1F1E9') : Color.Transparent)
       .onClick(() => {
         this.tab = index;
+        this.visibleLimit = 40;
         this.selectedFeed = '';
         this.query = '';
         this.unreadOnly = false;

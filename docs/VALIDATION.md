@@ -6,12 +6,15 @@
 
 - 项目配置与原生界面结构检查通过。
 - 纯核心按 TypeScript strict 模式检查通过。
-- 核心回归测试通过，详细结果由 `npm run validate` 与 GitHub `Validate core` 工作流生成。
+- 38 项核心测试与 4 项页面控制器状态回归测试通过（共 42 项），另有模拟系统 API 的服务行为测试通过；详细结果由 `npm run validate` 与 GitHub `Validate core` 工作流生成。
+- 页面状态回归覆盖演示模式退出期间禁止写入真实书库、移除订阅后取消收藏、持久化失败保留原书库、延迟回调与 AI 请求前置条件。控制器测试不模拟 ArkUI 渲染。
 - 检查没有在 Snapshot 持久化 API Key，没有把旧项目 Web 外壳当作原生阅读页。
 
 ## 原生构建
 
-GitHub `Build native HAP` 工作流执行 SDK 26.0.0 Hvigor / ArkTS 编译。构建日志与最终结果以 Actions 为准；初次开发期间编译结果待运行后更新。
+GitHub `Build native HAP` 使用 SDK 26.0.0 执行 Hvigor / ArkTS 编译，第二次构建在提交 `a84bae6` 成功，见 [构建记录](https://github.com/renzhuhuai/folo-harmony-native/actions/runs/46133462636)。成功编译原生 ArkTS 并打包未签名 HAP；后续提交的最新构建结果以 Actions 为准。
+
+首次编译发现并修复了 catch 异常类型不符合 ArkTS 要求及 Column 不支持 fontColor 的问题。仍有兼容 API 的弃用警告，非编译失败；计划后续迁移弹窗接口。
 
 ## 尚需鸿蒙设备 / 模拟器验证
 
