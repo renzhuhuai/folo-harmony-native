@@ -41,7 +41,7 @@ export function decodeEntities(text: string): string {
       }
       const hex = name.charAt(1).toLowerCase() === 'x';
       const point = parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-      if (!Number.isFinite(point) || point <= 0 || point > 0x10FFFF ||
+      if (!Number.isFinite(point) || point <= 0 || point > 0x10FFFF || point === 0xFFFE || point === 0xFFFF ||
         (point >= 0xD800 && point <= 0xDFFF) || (point < 32 && point !== 9 && point !== 10 && point !== 13)) {
         return '\uFFFD';
       }

@@ -46,12 +46,12 @@ function checkedFeed(feed: Feed): Feed {
 function checkedArticle(article: Article): Article {
   if (article === null || typeof article !== 'object' ||
     typeof article.publishedAt !== 'number' || !Number.isFinite(article.publishedAt) ||
-    article.publishedAt < 0 || article.publishedAt > 8640000000000000 ||
+    article.publishedAt < -8640000000000000 || article.publishedAt > 8640000000000000 ||
     typeof article.read !== 'boolean' || typeof article.starred !== 'boolean') {
     invalid();
   }
-  const paragraphs: string[] = strings(article.paragraphs, 500, 65536);
-  const translations: string[] = strings(article.translations, 500, 65536);
+  const paragraphs: string[] = strings(article.paragraphs, 512, 262144);
+  const translations: string[] = strings(article.translations, 512, 262144);
   if (translations.length !== 0 && translations.length !== paragraphs.length) {
     invalid();
   }
@@ -186,7 +186,7 @@ export class LibraryRepository {
         return deserialize(value as string);
       } catch (error) {
         LibraryRepository.corrupt = true;
-        throw error;
+        throw error as Error;
       }
     } catch (error) {
       if (error instanceof ServiceError) {

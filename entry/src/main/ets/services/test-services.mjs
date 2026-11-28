@@ -181,6 +181,31 @@ const savedBeforeLimit = storage.get('snapshot');
 const huge = { ...demo, articles: demo.articles.map(a => ({ ...a, paragraphs: Array(40).fill('中'.repeat(65536)) })) };
 await assert.rejects(repository.save(huge), /2 MiB/);
 assert.equal(storage.get('snapshot'), savedBeforeLimit);
+// Parser output boundaries remain persistable, including historical timestamps.
+const parserCompatible = {
+  ...demo,
+  articles: [{
+    ...demo.articles[0], publishedAt: Date.parse('1965-01-02T00:00:00Z'),
+    paragraphs: ['x'.repeat(262144), ...Array(511).fill('short paragraph')],
+    translations: []
+  }]
+};
+await repository.save(parserCompatible);
+const historical = await repository.load();
+assert.equal(historical.articles[0].paragraphs.length, 512);
+assert.equal(historical.articles[0].paragraphs[0].length, 262144);
+assert.equal(historical.articles[0].publishedAt, parserCompatible.articles[0].publishedAt);
+assert.ok(historical.articles[0].publishedAt < 0);
+const goodCache = storage.get('snapshot');
+for (const invalidArticle of [
+  { ...parserCompatible.articles[0], paragraphs: Array(513).fill('short') },
+  { ...parserCompatible.articles[0], paragraphs: ['x'.repeat(262145)] },
+  { ...parserCompatible.articles[0], publishedAt: -8640000000000001 },
+  { ...parserCompatible.articles[0], publishedAt: 8640000000000001 }
+]) {
+  await assert.rejects(repository.save({ ...demo, articles: [invalidArticle] }));
+  assert.equal(storage.get('snapshot'), goodCache);
+}
 // Adversarial persisted JSON must fail without writing or automatic defaults.
 for (const bad of ['null', '{}', '{"version":1,"feeds":null}', '[]', '{invalid']) {
   const isolated = loadFreshRepository();

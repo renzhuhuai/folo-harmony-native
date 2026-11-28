@@ -44,7 +44,7 @@ test('entities include XML, common HTML, decimal and astral codepoints', () => {
 });
 
 test('malformed and invalid entities are safe and do not throw', () => {
-  assert.equal(decodeEntities('&#0; &#xD800; &#1114112; &#x110000; &#1;'), '� � � � �');
+  assert.equal(decodeEntities('&#0; &#xD800; &#1114112; &#x110000; &#1; &#xFFFE; &#xFFFF;'), '� � � � � � �');
   assert.equal(decodeEntities('&missing; &#xZZ; &#-1; &amp'), '&missing; &#xZZ; &#-1; &amp');
   assert.equal(decodeEntities('&#9999999999999999999999999999;'), '�');
 });

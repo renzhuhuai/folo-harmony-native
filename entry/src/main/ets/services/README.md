@@ -32,7 +32,7 @@ Only absolute HTTPS URLs without embedded credentials or fragments are accepted.
 
 ## Persistence and recovery
 
-Preferences store name is `ripple_library_v1`, key `snapshot`. The snapshot is at most 2 MiB **UTF-8 JSON**, 200 feeds, 2000 articles, 500 paragraphs/translations per article, and 65536 UTF-16 code units per body paragraph/translation/summary. Font size must be 12–36. Snapshot version must be 1. IDs must be unique; article feed IDs must exist unless the article is starred (favorites survive unsubscribe). Translations must be empty or have the same count as original paragraphs. Declared fields are copied into a fresh model, dropping undeclared JSON properties rather than persisting them.
+Preferences store name is `ripple_library_v1`, key `snapshot`. The snapshot is at most 2 MiB **UTF-8 JSON**, 200 feeds, 2000 articles, 512 paragraphs/translations per article, 262144 UTF-16 code units per body paragraph/translation, and 65536 per summary. Finite timestamps across the full JavaScript Date range (including pre-1970 dates) are accepted. Font size must be 12–36. Snapshot version must be 1. IDs must be unique; article feed IDs must exist unless the article is starred (favorites survive unsubscribe). Translations must be empty or have the same count as original paragraphs. Declared fields are copied into a fresh model, dropping undeclared JSON properties rather than persisting them.
 
 The current official API 26 Preferences contract specifies `MAX_VALUE_LENGTH` **16 MiB**, confirmed in both API docs and the SDK declaration. This implementation also checks the native constant before writing. Historical platform versions with a smaller value are unsupported and fail explicitly; no silent splitting or partial write occurs.
 

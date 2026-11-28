@@ -37,13 +37,14 @@ struct Index {
   private aiService: AiService | undefined = undefined;
   private feedService: FeedService = new FeedService();
   private closed: boolean = false;
+  private generation: number = 0;
 
   aboutToAppear(): void {
     this.closed = false;
     this.initialize();
   }
 
-  aboutToDisappear(): void { this.closed = true; }
+  aboutToDisappear(): void { this.closed = true; this.generation++; }
 
   onBackPress(): boolean {
     if (this.selectedArticle.length > 0) {
@@ -59,21 +60,32 @@ struct Index {
   }
 
   private async initialize(): Promise<void> {
+    const generation = ++this.generation;
+    this.loaded = false;
+    this.writable = true;
     try {
-      const context = getContext(this) as common.UIAbilityContext;
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
       this.repository = new LibraryRepository(context);
       this.vault = new SecretVault(context);
       this.aiService = new AiService(this.vault);
       const snapshot = await this.repository.load();
-      if (this.closed) { return; }
+      if (this.closed || generation !== this.generation) { return; }
       this.library = snapshot;
       this.populateSettings();
-      try { this.hasKey = (await this.vault.read()).length > 0; }
-      catch (error) { this.showError(error as Error); }
+      try {
+        const hasKey = (await this.vault.read()).length > 0;
+        if (!this.closed && generation === this.generation) { this.hasKey = hasKey; }
+      } catch (error) {
+        if (generation === this.generation) { this.showError(error as Error); }
+      }
     } catch (error) {
-      this.writable = false;
-      this.showError(error as Error);
-    } finally { this.loaded = true; }
+      if (!this.closed && generation === this.generation) {
+        this.writable = false;
+        this.showError(error as Error);
+      }
+    } finally {
+      if (!this.closed && generation === this.generation) { this.loaded = true; }
+    }
   }
 
   private populateSettings(): void {
@@ -87,7 +99,7 @@ struct Index {
 
   private async persist(next: Snapshot): Promise<void> {
     if (this.demo) { this.library = next; return; }
-    if (!this.writable || this.repository === undefined) { throw new Error('本地存储尚不可用，请重新启动后重试。'); }
+    if (!this.loaded || !this.writable || this.repository === undefined) { throw new Error('本地存储尚不可用，请重新启动后重试。'); }
     const previousBusy = this.busy;
     this.busy = true;
     try {
@@ -108,12 +120,16 @@ struct Index {
   }
 
   private async endDemo(): Promise<void> {
+    if (this.busy) { return; }
+    this.loaded = false;
+    this.busy = true;
     this.demo = false;
     this.selectedArticle = '';
     this.selectedFeed = '';
     this.query = '';
     this.notice = '';
-    await this.initialize();
+    try { await this.initialize(); }
+    finally { this.busy = false; }
   }
 
   private articles(): Article[] {
@@ -143,8 +159,14 @@ struct Index {
     const next = this.cloneLibrary();
     const target = next.articles.find((item: Article) => item.id === article.id);
     if (target !== undefined) {
-      target.starred = !target.starred;
-      try { await this.persist(next); } catch (error) { this.showError(error as Error); }
+      const orphan = !next.feeds.some((feed: Feed) => feed.id === target.feedId);
+      if (target.starred && orphan) {
+        next.articles = next.articles.filter((item: Article) => item.id !== target.id);
+      } else { target.starred = !target.starred; }
+      try {
+        await this.persist(next);
+        if (orphan) { this.selectedArticle = ''; this.notice = '已取消收藏；该订阅已移除，文章也已从本地移除。'; }
+      } catch (error) { this.showError(error as Error); }
     }
   }
 
@@ -207,6 +229,7 @@ struct Index {
   }
 
   private async confirmRemoveFeed(feed: Feed): Promise<void> {
+    if (this.busy || this.demo || !this.loaded || !this.writable) { return; }
     const next = this.cloneLibrary();
     next.feeds = next.feeds.filter((item: Feed) => item.id !== feed.id);
     next.articles = next.articles.filter((article: Article) => article.feedId !== feed.id || article.starred);
@@ -273,7 +296,7 @@ struct Index {
 
   private async runAi(translate: boolean): Promise<void> {
     const article = this.currentArticle();
-    if (this.busy || article === undefined || this.aiService === undefined) { return; }
+    if (this.busy || !this.loaded || !this.writable || article === undefined || this.aiService === undefined) { return; }
     if (this.demo) { this.notice = '演示模式不发送网络请求。返回阅读库，添加订阅并配置模型后可使用 AI。'; return; }
     if (!this.hasKey) { this.notice = '请先在「设置」保存自己的 API Key 和模型。'; return; }
     this.busy = true;
@@ -305,13 +328,13 @@ struct Index {
   private async openOriginal(article: Article): Promise<void> {
     try {
       const url = requireHttpsUrl(article.url);
-      const context = getContext(this) as common.UIAbilityContext;
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
       await context.startAbility({ action: 'ohos.want.action.viewData', uri: url, entities: ['entity.system.browsable'] });
     } catch (error) { this.notice = '无法打开原文链接，请检查系统浏览器与链接。'; }
   }
 
   private dateLabel(timestamp: number): string {
-    if (timestamp <= 0) { return '时间未知'; }
+    if (timestamp === 0) { return '时间未知'; }
     const date = new Date(timestamp);
     return (date.getMonth() + 1).toString() + '月' + date.getDate().toString() + '日';
   }
@@ -607,8 +630,10 @@ struct Index {
     Button() {
       Column({ space: 4 }) {
         Text(icon).fontSize(22).fontWeight(this.tab === index ? FontWeight.Bold : FontWeight.Regular)
+          .fontColor(this.tab === index ? this.accentColor() : this.secondaryColor())
         Text(label).fontSize(10).fontWeight(this.tab === index ? FontWeight.Bold : FontWeight.Regular)
-      }.fontColor(this.tab === index ? this.accentColor() : this.secondaryColor()).width('100%').height(52).justifyContent(FlexAlign.Center)
+          .fontColor(this.tab === index ? this.accentColor() : this.secondaryColor())
+      }.width('100%').height(52).justifyContent(FlexAlign.Center)
     }.layoutWeight(1).height(58).borderRadius(23)
       .backgroundColor(this.tab === index ? (this.library.reader.darkMode ? '#354F4C' : '#A6E1F1E9') : Color.Transparent)
       .onClick(() => {
