@@ -1,0 +1,8 @@
+{
+  "modelVersion": "26.0.0",
+  "name": "ripple-reader-harmony",
+  "version": "0.1.0",
+  "description": "Native ArkTS RSS reader with BYOK AI",
+  "dependencies": {},
+  "devDependencies": {}
+}

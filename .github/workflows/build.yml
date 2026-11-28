@@ -1,0 +1,27 @@
+name: Build native HAP
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-hap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/dalongzhuazi/harmonyos-ci:api26r
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install HarmonyOS dependencies
+        run: ohpm install --all
+      - name: Compile ArkTS and package unsigned HAP
+        run: hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ripple-reader-unsigned-hap
+          path: entry/build/default/outputs/default/*.hap
+          if-no-files-found: error
+          retention-days: 30

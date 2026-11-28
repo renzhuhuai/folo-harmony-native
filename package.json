@@ -1,0 +1,16 @@
+{
+  "name": "ripple-reader-harmony",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native ArkTS/ArkUI RSS reader with BYOK AI",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test-core.mjs",
+    "check": "node scripts/check-project.mjs",
+    "validate": "npm run check && npm test"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3"
+  },
+  "engines": { "node": ">=20" }
+}

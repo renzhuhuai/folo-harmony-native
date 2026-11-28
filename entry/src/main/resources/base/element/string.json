@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "涟读"
+    },
+    {
+      "name": "module_desc",
+      "value": "原生 RSS 阅读与自选模型 AI 助手"
+    }
+  ]
+}
