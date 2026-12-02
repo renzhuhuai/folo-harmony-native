@@ -31,4 +31,4 @@
 
 ## 发布计划
 
-源码推送到用户授权的 GitHub 新仓库，不替换已有 Android / Web 外壳工程。CI 运行核心验证与原生构建，生成未签名 HAP。华为签名证书与设备配置仅由开发者在本地配置；不把证书和 API Key 放进仓库。正式安装包、AppGallery 审核与商业品牌授权不属于首版自动完成范围。
+源码维护并发布在 GitHub 仓库 [`renzhuhuai/folo-harmony-native`](https://github.com/renzhuhuai/folo-harmony-native)，不替换已有 Android / Web 外壳工程。CI 运行核心验证与原生构建，生成未签名 HAP。华为签名证书与设备配置仅由开发者在本地配置；不把证书和 API Key 放进仓库。正式安装包、AppGallery 审核与商业品牌授权不属于首版自动完成范围。

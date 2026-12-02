@@ -9,6 +9,7 @@
 - 38 项核心测试与 4 项页面控制器状态回归测试通过（共 42 项），另有模拟系统 API 的服务行为测试通过；详细结果由 `npm run validate` 与 GitHub `Validate core` 工作流生成。
 - 页面状态回归覆盖演示模式退出期间禁止写入真实书库、移除订阅后取消收藏、持久化失败保留原书库、延迟回调与 AI 请求前置条件。控制器测试不模拟 ArkUI 渲染。
 - 检查没有在 Snapshot 持久化 API Key，没有把旧项目 Web 外壳当作原生阅读页。
+- 使用 `https://hnrss.org/frontpage` 与 `https://www.ruanyifeng.com/blog/atom.xml` 的真实 HTTPS 响应进行解析冒烟测试，分别解析到 20 篇与 3 篇文章（当次返回），均无解析异常。网络由 Node 提供，未验证设备网络栈。
 
 ## 原生构建
 
